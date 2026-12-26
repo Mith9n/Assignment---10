@@ -1,8 +1,16 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { Category, Area, RecyclingCenter, Notification, User } from '../db.js';
 import { requireAuth, asyncHandler } from '../middleware/auth.js';
 
 const router = Router();
+const profileSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    phone: z.string().trim().max(30).optional(),
+    image: z.string().max(2048).optional(),
+  })
+  .strict();
 
 // Public: active waste categories
 router.get(
@@ -39,11 +47,9 @@ router.patch(
   '/me',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const { name, phone, image } = req.body || {};
-    const update = {};
-    if (typeof name === 'string' && name.trim()) update.name = name.trim();
-    if (typeof phone === 'string') update.phone = phone.trim();
-    if (typeof image === 'string') update.image = image;
+    const parsed = profileSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+    const update = parsed.data;
     if (!Object.keys(update).length) return res.status(400).json({ error: 'Nothing to update' });
     const user = await User.findByIdAndUpdate(req.user.id, update, { new: true }).lean();
     res.json({
