@@ -140,6 +140,9 @@ const requestSchema = new mongoose.Schema(
     collectedAt: { type: Date, default: null },
     rejectionReason: { type: String, default: '' },
     cancelReason: { type: String, default: '' },
+    // Internal short-lived lock preventing concurrent Stripe Checkout sessions for one request.
+    checkoutLockId: { type: String, default: '', select: false },
+    checkoutLockedUntil: { type: Date, default: null, select: false },
     timeline: [timelineSchema],
   },
   { timestamps: true, versionKey: false }
@@ -161,6 +164,16 @@ const paymentSchema = new mongoose.Schema(
     gatewayResponse: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
   { timestamps: true, versionKey: false }
+);
+
+// At most one successful payment may ever exist for a collection request.
+paymentSchema.index(
+  { requestId: 1, status: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'PAID' },
+    name: 'uniq_paid_payment_per_request',
+  }
 );
 
 const notificationSchema = new mongoose.Schema(

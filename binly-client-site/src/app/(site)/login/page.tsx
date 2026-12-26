@@ -48,17 +48,28 @@ function LoginForm() {
         toast.error(res.error.message || "Invalid email or password");
         return;
       }
-      const session = await authClient.getSession();
-      const user = session?.data?.user as AppUser | undefined;
-      if ((user as AppUser & { active?: boolean })?.active === false) {
+      let user = (res.data as { user?: AppUser } | undefined)?.user;
+      if (!user) {
+        try {
+          const session = await authClient.getSession();
+          user = session?.data?.user as AppUser | undefined;
+        } catch {
+          // Fall through to the clear error below instead of redirecting with an unknown role.
+        }
+      }
+      if (!user) {
+        toast.error("Signed in, but could not load your account. Please refresh the page.");
+        return;
+      }
+      if (user.active === false) {
         await authClient.signOut();
         toast.error("This account is deactivated. Please contact Binly support.");
         return;
       }
       toast.success("Welcome back!");
       const next = searchParams.get("next");
-      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-      router.push(safeNext && user?.role === "customer" ? safeNext : dashboardPath(user?.role));
+      const safeNext = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
+      router.push(safeNext && user.role === "customer" ? safeNext : dashboardPath(user.role));
       router.refresh();
     } catch {
       toast.error("Login failed. Please try again.");
@@ -68,7 +79,13 @@ function LoginForm() {
   };
 
   const handleGoogle = async () => {
-    await signIn.social({ provider: "google", callbackURL: "/auth/redirect" });
+    try {
+      const res = await signIn.social({ provider: "google", callbackURL: "/auth/redirect" });
+      const error = (res as { error?: { message?: string } } | undefined)?.error;
+      if (error) toast.error(error.message || "Google sign-in could not be started. Please try again.");
+    } catch {
+      toast.error("Google sign-in could not be started. Please try again.");
+    }
   };
 
   return (

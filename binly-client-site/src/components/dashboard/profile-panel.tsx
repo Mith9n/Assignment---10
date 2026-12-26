@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input, PageHeader, Skeleton, Spinner } from "@/components/ui/form";
-import { apiFetch, uploadImage } from "@/lib/api";
+import { apiFetch, MAX_IMAGE_BYTES, MAX_IMAGE_ERROR, uploadImage } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 
 type Profile = {
@@ -44,8 +44,8 @@ export function ProfilePanel() {
       toast.error("Only JPG, PNG, WEBP or GIF images are allowed");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be 5 MB or smaller");
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error(MAX_IMAGE_ERROR);
       return;
     }
     setUploading(true);

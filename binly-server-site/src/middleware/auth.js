@@ -26,6 +26,7 @@ export async function requireAuth(req, res, next) {
       phone: user.phone || '',
       image: user.image || '',
       active: user.active !== false,
+      createdAt: user.createdAt,
     };
     next();
   } catch (err) {

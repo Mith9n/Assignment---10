@@ -18,6 +18,7 @@ type Item = {
   actualWeight?: number | null;
   recyclableWeight?: number | null;
   nonRecyclableWeight?: number | null;
+  recyclingCenterId?: string;
   recyclingCenterName?: string;
   processingNotes?: string;
   processingStatus?: string;
@@ -81,7 +82,7 @@ export default function OperatorRecyclingPage() {
         itemId: i._id,
         recyclable: i.recyclableWeight != null ? String(i.recyclableWeight) : "",
         nonRecyclable: i.nonRecyclableWeight != null ? String(i.nonRecyclableWeight) : "",
-        centerId: "",
+        centerId: i.recyclingCenterId || "",
         notes: i.processingNotes || "",
       }))
     );
@@ -126,7 +127,7 @@ export default function OperatorRecyclingPage() {
           itemId: i._id,
           recyclable: i.recyclableWeight != null ? String(i.recyclableWeight) : "",
           nonRecyclable: i.nonRecyclableWeight != null ? String(i.nonRecyclableWeight) : "",
-          centerId: "",
+          centerId: i.recyclingCenterId || "",
           notes: i.processingNotes || "",
         }))
       );
@@ -299,6 +300,9 @@ export default function OperatorRecyclingPage() {
                         onChange={(e) => updateForm(item._id, { centerId: e.target.value })}
                       >
                         <option value="">{item.recyclingCenterName || "Select a center"}</option>
+                        {form?.centerId && !centers.some((c) => c._id === form.centerId) && (
+                          <option value={form.centerId}>{item.recyclingCenterName || "Current center"}</option>
+                        )}
                         {centers.map((c) => (
                           <option key={c._id} value={c._id}>
                             {c.name}

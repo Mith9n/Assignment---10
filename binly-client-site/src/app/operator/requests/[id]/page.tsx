@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, Field, Input, PageHeader, Select, Skeleton, Spinner, StatusBadge, Textarea } from "@/components/ui/form";
-import { apiFetch, uploadImage } from "@/lib/api";
+import { apiFetch, MAX_IMAGE_BYTES, MAX_IMAGE_ERROR, uploadImage } from "@/lib/api";
 import { formatCurrency, formatDate, formatWeight, TIME_SLOTS } from "@/lib/utils";
 
 type Item = {
@@ -103,7 +103,7 @@ export default function OperatorRequestDetailPage() {
   const handleProof = async (file?: File) => {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) return toast.error("Only JPG, PNG, WEBP or GIF images are allowed");
-    if (file.size > 5 * 1024 * 1024) return toast.error("Image must be 5 MB or smaller");
+    if (file.size > MAX_IMAGE_BYTES) return toast.error(MAX_IMAGE_ERROR);
     setUploading(true);
     try {
       const url = await uploadImage(file);

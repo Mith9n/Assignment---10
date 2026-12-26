@@ -2,6 +2,10 @@ import { getBearerToken } from "./auth-client";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
+// Keep below Vercel's request-body limit for serverless functions.
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_IMAGE_ERROR = "Image must be 4 MB or smaller";
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {

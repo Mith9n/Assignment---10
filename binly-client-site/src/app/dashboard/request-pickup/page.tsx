@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, Field, Input, PageHeader, Select, Skeleton, Spinner, Textarea } from "@/components/ui/form";
-import { apiFetch, uploadImage } from "@/lib/api";
+import { apiFetch, MAX_IMAGE_BYTES, MAX_IMAGE_ERROR, uploadImage } from "@/lib/api";
 import { cn, formatCurrency, formatWeight, TIME_SLOTS } from "@/lib/utils";
 
 type Category = { _id: string; name: string; description: string; image: string; pricePerKg: number };
@@ -38,6 +38,13 @@ type ItemState = {
 };
 
 const STEPS = ["Categories", "Quantities", "Pickup Info", "Review"];
+
+function localDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 function RequestPickupInner() {
   const searchParams = useSearchParams();
@@ -89,8 +96,8 @@ function RequestPickupInner() {
       toast.error("Only JPG, PNG, WEBP or GIF images are allowed");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be 5 MB or smaller");
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error(MAX_IMAGE_ERROR);
       return;
     }
     updateItem(categoryId, { uploading: true });
@@ -124,10 +131,10 @@ function RequestPickupInner() {
       if (pickup.address.trim().length < 5) errs.address = "Enter your full pickup address";
       if (!pickup.preferredDate) errs.preferredDate = "Choose a preferred pickup date";
       else {
-        const d = new Date(pickup.preferredDate);
+        const d = new Date(`${pickup.preferredDate}T00:00:00`);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        if (d < today) errs.preferredDate = "Pickup date cannot be in the past";
+        if (Number.isNaN(d.getTime()) || d < today) errs.preferredDate = "Pickup date cannot be in the past";
       }
       if (!pickup.preferredTimeSlot) errs.preferredTimeSlot = "Choose a preferred time slot";
     }
@@ -141,9 +148,13 @@ function RequestPickupInner() {
   };
 
   const submit = async () => {
-    if (!validateStep(3)) {
-      setStep(Math.max(0, step));
-      return;
+    // Return to the first step that needs fixing instead of silently doing nothing on Review.
+    for (const targetStep of [1, 2, 3]) {
+      if (!validateStep(targetStep)) {
+        setStep(targetStep - 1);
+        toast.error("Please fix the highlighted fields before submitting.");
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -173,7 +184,7 @@ function RequestPickupInner() {
   };
 
   const selectedArea = areas.find((a) => a._id === pickup.areaId);
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localDateString();
 
   if (loading) {
     return (

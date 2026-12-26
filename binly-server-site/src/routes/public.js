@@ -59,6 +59,7 @@ router.patch(
       role: user.role,
       phone: user.phone || '',
       image: user.image || '',
+      createdAt: user.createdAt,
     });
   })
 );

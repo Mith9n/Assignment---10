@@ -12,8 +12,13 @@ export default function AuthRedirectPage() {
     let alive = true;
     const run = async () => {
       for (let i = 0; i < 10; i++) {
-        const session = await authClient.getSession();
-        const user = session?.data?.user as AppUser | undefined;
+        let user: AppUser | undefined;
+        try {
+          const session = await authClient.getSession();
+          user = session?.data?.user as AppUser | undefined;
+        } catch {
+          // Transient session lookup failure: retry before falling back to login.
+        }
         if (user) {
           if (alive) router.replace(dashboardPath(user.role));
           return;

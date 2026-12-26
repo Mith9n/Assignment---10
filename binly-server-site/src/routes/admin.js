@@ -49,8 +49,9 @@ router.get(
             count: { $sum: 1 },
           },
         },
-        { $sort: { '_id.y': 1, '_id.m': 1 } },
+        { $sort: { '_id.y': -1, '_id.m': -1 } },
         { $limit: 24 },
+        { $sort: { '_id.y': 1, '_id.m': 1 } },
       ]),
       Payment.aggregate([
         { $match: { status: 'PAID' } },
@@ -60,8 +61,9 @@ router.get(
             total: { $sum: '$amount' },
           },
         },
-        { $sort: { '_id.y': 1, '_id.m': 1 } },
+        { $sort: { '_id.y': -1, '_id.m': -1 } },
         { $limit: 24 },
+        { $sort: { '_id.y': 1, '_id.m': 1 } },
       ]),
       CollectionRequest.aggregate([
         { $unwind: '$items' },
@@ -268,7 +270,21 @@ router.get(
   asyncHandler(async (req, res) => {
     const o = await User.findOne({ _id: req.params.id, role: 'operator' }).lean().catch(() => null);
     if (!o) return res.status(404).json({ error: 'Operator not found' });
-    const requests = await CollectionRequest.find({ assignedOperatorId: String(o._id) }).sort({ createdAt: -1 }).limit(20).lean();
+    const [requests, statsAgg] = await Promise.all([
+      CollectionRequest.find({ assignedOperatorId: String(o._id) }).sort({ createdAt: -1 }).limit(20).lean(),
+      CollectionRequest.aggregate([
+        { $match: { assignedOperatorId: String(o._id) } },
+        {
+          $group: {
+            _id: null,
+            assigned: { $sum: 1 },
+            completed: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, 1, 0] } },
+            active: { $sum: { $cond: [{ $in: ['$status', ['APPROVED', 'SCHEDULED', 'COLLECTED', 'AWAITING_PAYMENT']] }, 1, 0] } },
+          },
+        },
+      ]),
+    ]);
+    const st = statsAgg[0] || {};
     res.json({
       id: String(o._id),
       name: o.name,
@@ -277,6 +293,11 @@ router.get(
       active: o.active !== false,
       image: o.image || '',
       createdAt: o.createdAt,
+      stats: {
+        assigned: st.assigned || 0,
+        completed: st.completed || 0,
+        active: st.active || 0,
+      },
       requests,
     });
   })
@@ -358,8 +379,9 @@ router.delete(
       return res.json({ deactivated: true, message: 'Operator has collection records, so the account was deactivated instead of deleted.' });
     }
     const db = mongoose.connection.db;
-    await db.collection('session').deleteMany({ userId: String(o._id) });
-    await db.collection('account').deleteMany({ userId: String(o._id) });
+    const userRef = { $in: [String(o._id), o._id] };
+    await db.collection('session').deleteMany({ userId: userRef });
+    await db.collection('account').deleteMany({ userId: userRef });
     await o.deleteOne();
     res.json({ deleted: true, message: 'Operator deleted' });
   })
