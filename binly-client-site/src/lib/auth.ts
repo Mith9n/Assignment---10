@@ -6,13 +6,14 @@ import { jwt } from "better-auth/plugins";
 const client = new MongoClient(process.env.MONGODB_URI!);
 const dbName = process.env.DB_NAME || "Binly";
 const db = client.db(dbName);
-const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+const baseURL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
+const appURL = (process.env.NEXT_PUBLIC_APP_URL || baseURL).replace(/\/+$/, "");
 
 export const auth = betterAuth({
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: mongodbAdapter(db, { client }),
-  trustedOrigins: [baseURL, "http://127.0.0.1:3000", process.env.NEXT_PUBLIC_APP_URL || baseURL],
+  trustedOrigins: [baseURL, "http://localhost:3000", "http://127.0.0.1:3000", appURL],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
