@@ -14,7 +14,7 @@ export function TableWrap({ children, className }: { children: React.ReactNode; 
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return (
-    <th className={cn("whitespace-nowrap border-b border-border bg-muted/50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground", className)}>
+    <th scope="col" className={cn("whitespace-nowrap border-b border-border bg-muted/50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground", className)}>
       {children}
     </th>
   );
