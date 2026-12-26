@@ -181,7 +181,16 @@ const collectSchema = z.object({
         actualWeight: z.coerce.number().min(0, 'Actual weight cannot be negative'),
       })
     )
-    .min(1),
+    .min(1)
+    .superRefine((items, ctx) => {
+      const seen = new Set();
+      items.forEach((item, index) => {
+        if (seen.has(item.itemId)) {
+          ctx.addIssue({ code: 'custom', message: 'Each waste item can be recorded only once', path: [index, 'itemId'] });
+        }
+        seen.add(item.itemId);
+      });
+    }),
   collectionNotes: z.string().optional().default(''),
   collectionProof: z.string().optional().default(''),
   collectedAt: z.string().optional(),
