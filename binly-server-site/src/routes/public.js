@@ -87,7 +87,8 @@ router.patch(
   '/notifications/:id/read',
   requireAuth,
   asyncHandler(async (req, res) => {
-    await Notification.updateOne({ _id: req.params.id, userId: req.user.id }, { read: true });
+    const result = await Notification.updateOne({ _id: req.params.id, userId: req.user.id }, { read: true });
+    if (!result.matchedCount) return res.status(404).json({ error: 'Notification not found' });
     res.json({ ok: true });
   })
 );
