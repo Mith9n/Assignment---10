@@ -149,6 +149,9 @@ router.patch(
     if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
     const date = new Date(parsed.data.scheduledDate);
     if (Number.isNaN(date.getTime())) return res.status(400).json({ error: 'Invalid pickup date' });
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (date < today) return res.status(400).json({ error: 'Pickup date cannot be in the past' });
 
     const wasScheduled = doc.status === 'SCHEDULED';
     doc.scheduledDate = date;
