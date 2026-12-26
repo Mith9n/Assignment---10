@@ -68,8 +68,10 @@ router.get(
   '/notifications',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const items = await Notification.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(50).lean();
-    const unread = await Notification.countDocuments({ userId: req.user.id, read: false });
+    const [items, unread] = await Promise.all([
+      Notification.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(50).lean(),
+      Notification.countDocuments({ userId: req.user.id, read: false }),
+    ]);
     res.json({ items, unread });
   })
 );
