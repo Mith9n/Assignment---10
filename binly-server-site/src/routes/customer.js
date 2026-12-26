@@ -17,7 +17,20 @@ const createSchema = z.object({
         image: z.string().optional().default(''),
       })
     )
-    .min(1, 'Select at least one waste category'),
+    .min(1, 'Select at least one waste category')
+    .superRefine((items, ctx) => {
+      const seen = new Set();
+      items.forEach((item, index) => {
+        if (seen.has(item.categoryId)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Select each waste category only once',
+            path: [index, 'categoryId'],
+          });
+        }
+        seen.add(item.categoryId);
+      });
+    }),
   areaId: z.string().min(1, 'Select a service area'),
   address: z.string().trim().min(5, 'Pickup address is required'),
   preferredDate: z.string().min(1, 'Preferred pickup date is required'),
