@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createAutocompleteClient, type ChatMessage } from "@hyperwrite/autocomplete";
+import { Autocomplete } from "@hyperwrite/autocomplete/react";
 import { Bot, Send, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner, Textarea } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api";
+import { useSession, type AppUser } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -19,6 +22,9 @@ const SUGGESTIONS = [
 ];
 
 export function Chatbot({ greeting }: { greeting?: string }) {
+  const { data: session } = useSession();
+  const userId = (session?.user as AppUser | undefined)?.id || "";
+  const chatId = useId();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -32,9 +38,33 @@ export function Chatbot({ greeting }: { greeting?: string }) {
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const client = useMemo(
+    () =>
+      createAutocompleteClient({
+        baseUrl: "https://autocomplete.dev",
+        getSession: async () => {
+          if (!userId) throw new Error("signed out");
+          const response = await fetch("/api/autocomplete-session", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+          });
+          if (!response.ok) throw new Error("no session");
+          return response.json();
+        },
+      }),
+    [userId]
+  );
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (!userId) return;
+    void client.warmSession().catch(() => {});
+    return () => client.resetSession();
+  }, [client, userId]);
 
   const send = async (text?: string) => {
     const content = (text ?? input).trim();
@@ -119,19 +149,29 @@ export function Chatbot({ greeting }: { greeting?: string }) {
           }}
           className="flex items-end gap-2 border-t border-border bg-card p-3"
         >
-          <Textarea
+          <Autocomplete
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
-            }}
-            placeholder="Ask about waste, recycling or pickups..."
-            className="min-h-11 flex-1 resize-none"
-            rows={1}
-          />
+            onValueChange={setInput}
+            contextKey={`${userId}:${chatId}`}
+            messages={messages as ChatMessage[]}
+            getSuggestions={client.getSuggestions}
+            getAvailability={client.getAvailability}
+            enabled={Boolean(userId)}
+          >
+            <Textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              placeholder="Ask about waste, recycling or pickups..."
+              className="min-h-11 flex-1 resize-none"
+              rows={1}
+            />
+          </Autocomplete>
           <Button type="submit" size="icon" disabled={loading || !input.trim()} aria-label="Send message">
             <Send className="h-4 w-4" />
           </Button>
