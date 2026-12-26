@@ -154,6 +154,7 @@ export function Modal({
   footer?: React.ReactNode;
   wide?: boolean;
 }) {
+  const titleId = React.useId();
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -167,13 +168,14 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className={cn(
           "relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl",
           wide ? "max-w-3xl" : "max-w-lg"
         )}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="font-heading text-xl font-semibold">{title}</h2>
+          <h2 id={titleId} className="font-heading text-xl font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted cursor-pointer" aria-label="Close">
             ✕
           </button>
