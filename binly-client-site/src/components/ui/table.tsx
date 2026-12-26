@@ -55,7 +55,7 @@ export function Pagination({
       <p className="text-xs text-muted-foreground">
         Page {page} of {pages} · {total} result{total === 1 ? "" : "s"}
       </p>
-      <div className="flex items-center gap-1.5">
+      <nav aria-label="Pagination" className="flex items-center gap-1.5">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           Previous
         </Button>
@@ -64,7 +64,13 @@ export function Pagination({
           const p = start + i;
           if (p > pages) return null;
           return (
-            <Button key={p} variant={p === page ? "default" : "outline"} size="sm" onClick={() => onPage(p)}>
+            <Button
+              key={p}
+              variant={p === page ? "default" : "outline"}
+              size="sm"
+              onClick={() => onPage(p)}
+              aria-current={p === page ? "page" : undefined}
+            >
               {p}
             </Button>
           );
@@ -72,7 +78,7 @@ export function Pagination({
         <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
           Next
         </Button>
-      </div>
+      </nav>
     </div>
   );
 }
