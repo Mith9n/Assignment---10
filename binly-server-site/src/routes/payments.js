@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
 import { CollectionRequest, Payment } from '../db.js';
 import { requireAuth, requireRole, asyncHandler } from '../middleware/auth.js';
-import { notify, parsePagination } from '../utils/helpers.js';
+import { notify, notifyAdmins, parsePagination } from '../utils/helpers.js';
 
 const router = Router();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '');
@@ -219,6 +219,12 @@ export async function verifyAndFulfill(sessionId, expectedCustomerId = null) {
       link: `/operator/recycling`,
     });
   }
+  await notifyAdmins({
+    title: 'Payment completed',
+    message: `${claimed.customerName || 'A customer'} paid $${amount.toFixed(2)} for ${claimed.requestNumber}.`,
+    type: 'payment',
+    link: `/admin/requests/${claimed._id}`,
+  });
   return { paid: true, requestId: String(claimed._id), requestNumber: claimed.requestNumber, amount };
 }
 
