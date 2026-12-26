@@ -39,6 +39,7 @@ const createSchema = z.object({
 });
 
 const round2 = (n) => Math.round(n * 100) / 100;
+const cancelSchema = z.object({ reason: z.string().trim().max(300).optional() }).strict();
 
 // Create a collection request
 router.post(
@@ -151,6 +152,8 @@ router.get(
 router.post(
   '/requests/:id/cancel',
   asyncHandler(async (req, res) => {
+    const parsed = cancelSchema.safeParse(req.body || {});
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
     const doc = await CollectionRequest.findById(req.params.id).catch(() => null);
     if (!doc) return res.status(404).json({ error: 'Request not found' });
     if (doc.customerId !== req.user.id) return res.status(403).json({ error: 'Access denied' });
@@ -158,7 +161,7 @@ router.post(
       return res.status(400).json({ error: 'This request can no longer be cancelled' });
     }
     doc.status = 'CANCELLED';
-    doc.cancelReason = (req.body?.reason || 'Cancelled by customer').slice(0, 300);
+    doc.cancelReason = parsed.data.reason || 'Cancelled by customer';
     doc.timeline.push({ status: 'CANCELLED', note: doc.cancelReason });
     await doc.save();
     if (doc.assignedOperatorId) {
