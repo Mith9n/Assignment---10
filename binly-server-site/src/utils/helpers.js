@@ -27,8 +27,13 @@ export async function generateRequestNumber() {
 }
 
 export function parsePagination(query, defaultLimit = 10) {
-  const page = Math.max(1, parseInt(query.page, 10) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || defaultLimit));
+  const parsePositiveInteger = (value, fallback) => {
+    if (typeof value !== 'string' && typeof value !== 'number') return fallback;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+  };
+  const page = parsePositiveInteger(query.page, 1);
+  const limit = Math.min(100, parsePositiveInteger(query.limit, defaultLimit));
   return { page, limit, skip: (page - 1) * limit };
 }
 
