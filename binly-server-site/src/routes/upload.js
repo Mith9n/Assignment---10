@@ -7,7 +7,6 @@ import { requireAuth, asyncHandler } from '../middleware/auth.js';
 
 const router = Router();
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -47,8 +46,11 @@ router.post(
       return res.json({ url: data.data.url });
     }
 
+    // Local disk fallback only works outside serverless (Vercel disk is read-only)
+    if (process.env.VERCEL) return res.status(502).json({ error: 'Image hosting failed. Try again.' });
     const ext = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : req.file.mimetype === 'image/gif' ? 'gif' : 'jpg';
     const name = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
     fs.writeFileSync(path.join(UPLOAD_DIR, name), req.file.buffer);
     const base = process.env.PUBLIC_API_URL || `http://localhost:${Number(process.env.PORT) || 5000}`;
     res.json({ url: `${base}/uploads/${name}` });
