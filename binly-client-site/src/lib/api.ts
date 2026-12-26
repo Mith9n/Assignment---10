@@ -37,9 +37,16 @@ export async function apiFetch<T = unknown>(path: string, options: Options = {})
     throw new ApiError("Cannot reach the Binly server. Check that the backend is running.", 0);
   }
 
-  const data = await res.json().catch(() => ({}));
+  const responseText = await res.text();
+  let data: unknown;
+  try {
+    data = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    throw new ApiError("The Binly server returned an invalid response.", res.status);
+  }
   if (!res.ok) {
-    throw new ApiError((data as { error?: string }).error || "Something went wrong", res.status);
+    const message = (data as { error?: string } | null)?.error || "Something went wrong";
+    throw new ApiError(message, res.status);
   }
   return data as T;
 }
