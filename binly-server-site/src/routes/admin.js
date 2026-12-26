@@ -75,7 +75,8 @@ router.get(
         { $sort: { weight: -1 } },
       ]),
       CollectionRequest.aggregate([
-        { $group: { _id: '$areaName', requests: { $sum: 1 }, weight: { $sum: { $sum: '$items.estimatedWeight' } } } },
+        { $project: { areaName: 1, weight: { $sum: '$items.estimatedWeight' } } },
+        { $group: { _id: '$areaName', requests: { $sum: 1 }, weight: { $sum: '$weight' } } },
         { $sort: { requests: -1 } },
         { $limit: 10 },
       ]),

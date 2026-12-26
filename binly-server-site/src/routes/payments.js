@@ -13,11 +13,12 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * Verify a Stripe checkout session on the server and mark the payment PAID.
  * Idempotent: repeated calls / webhooks never create a second successful payment.
  */
-export async function verifyAndFulfill(sessionId) {
+export async function verifyAndFulfill(sessionId, expectedCustomerId = null) {
   const session = await stripe.checkout.sessions.retrieve(sessionId);
   const requestId = session.metadata?.requestId;
   const customerId = session.metadata?.customerId;
   if (!requestId || !customerId) throw new Error('Invalid payment session metadata');
+  if (expectedCustomerId && customerId !== expectedCustomerId) throw new Error('Access denied');
 
   const doc = await CollectionRequest.findById(requestId).catch(() => null);
   if (!doc) throw new Error('Collection request not found');
@@ -155,7 +156,7 @@ router.get(
     const sessionId = String(req.query.session_id || '');
     if (!sessionId) return res.status(400).json({ error: 'Missing session id' });
     try {
-      const result = await verifyAndFulfill(sessionId);
+      const result = await verifyAndFulfill(sessionId, req.user.id);
       res.json(result);
     } catch (e) {
       res.status(400).json({ error: e.message || 'Unable to verify payment' });
