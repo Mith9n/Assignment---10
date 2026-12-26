@@ -81,10 +81,11 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   const router = useRouter();
   const user = session?.user as (AppUser & { active?: boolean }) | undefined;
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [allowed, setAllowed] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  const allowed = !isPending && !!user && user.active !== false && user.role === role;
 
   useEffect(() => {
     if (isPending) return;
@@ -98,9 +99,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
     }
     if (user.role !== role) {
       router.replace("/access-denied");
-      return;
     }
-    setAllowed(true);
   }, [isPending, user, role, router, pathname]);
 
   const loadNotifications = useCallback(async () => {
@@ -115,12 +114,13 @@ export function DashboardShell({ role, children }: { role: Role; children: React
 
   useEffect(() => {
     if (!allowed) return;
-    loadNotifications();
+    const first = setTimeout(loadNotifications, 0);
     const t = setInterval(loadNotifications, 30000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, [allowed, loadNotifications]);
-
-  useEffect(() => setSidebarOpen(false), [pathname]);
 
   const handleLogout = async () => {
     await signOut();
@@ -217,6 +217,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => setSidebarOpen(false)}
                     className={cn(
                       "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium",
                       active ? "bg-primary text-primary-foreground" : "text-foreground/80 hover:bg-secondary"
@@ -226,7 +227,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                   </Link>
                 );
               })}
-              <Link href="/" className="mt-2 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm text-muted-foreground hover:bg-secondary">
+              <Link href="/" onClick={() => setSidebarOpen(false)} className="mt-2 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm text-muted-foreground hover:bg-secondary">
                 <Settings className="h-4 w-4" /> Back to website
               </Link>
             </nav>

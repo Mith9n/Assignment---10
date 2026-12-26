@@ -49,7 +49,6 @@ export default function OperatorRequestsPage() {
     return () => clearTimeout(t);
   }, [load]);
 
-  useEffect(() => setPage(1), [search, status, sort]);
 
   return (
     <div className="space-y-6">
@@ -57,9 +56,9 @@ export default function OperatorRequestsPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_180px]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by request number or customer..." className="pl-10" />
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by request number or customer..." className="pl-10" />
         </div>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
+        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Filter by status">
           <option value="ALL">All statuses</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -67,7 +66,7 @@ export default function OperatorRequestsPage() {
             </option>
           ))}
         </Select>
-        <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+        <Select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort">
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
           <option value="pickup">Pickup date</option>

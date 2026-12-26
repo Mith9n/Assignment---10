@@ -232,7 +232,7 @@ router.post(
     doc.timeline.push({ status: 'AWAITING_PAYMENT', note: `Final fee calculated: $${finalFee.toFixed(2)}` });
     await doc.save();
     await notify(doc.customerId, {
-      title: 'Final fee ready',
+      title: 'Waste collected',
       message: `${doc.requestNumber} was collected. Final fee is $${finalFee.toFixed(2)}. Please complete payment.`,
       type: 'payment',
       link: `/dashboard/requests/${doc._id}`,

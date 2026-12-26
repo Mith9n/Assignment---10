@@ -86,7 +86,8 @@ function CustomerRequestDetail() {
   }, [id]);
 
   useEffect(() => {
-    load();
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
   }, [load]);
 
   if (loading) {

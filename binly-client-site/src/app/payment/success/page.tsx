@@ -15,19 +15,21 @@ type Result = { paid: boolean; requestId?: string; requestNumber?: string; amoun
 function SuccessInner() {
   const params = useSearchParams();
   const sessionId = params.get("session_id") || "";
-  const [result, setResult] = useState<Result | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<Result | null>(() =>
+    sessionId ? null : { paid: false, error: "Missing payment session reference." }
+  );
+  const [loading, setLoading] = useState(Boolean(sessionId));
 
   useEffect(() => {
-    if (!sessionId) {
-      setResult({ paid: false, error: "Missing payment session reference." });
-      setLoading(false);
-      return;
-    }
+    if (!sessionId) return;
+    let alive = true;
     apiFetch<Result>(`/api/payments/verify?session_id=${encodeURIComponent(sessionId)}`)
-      .then(setResult)
-      .catch((e) => setResult({ paid: false, error: e.message }))
-      .finally(() => setLoading(false));
+      .then((r) => alive && setResult(r))
+      .catch((e) => alive && setResult({ paid: false, error: e instanceof Error ? e.message : "Could not verify payment" }))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
   }, [sessionId]);
 
   return (

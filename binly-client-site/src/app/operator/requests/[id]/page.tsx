@@ -82,7 +82,8 @@ export default function OperatorRequestDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    load();
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
   }, [load]);
 
   const saveSchedule = async () => {

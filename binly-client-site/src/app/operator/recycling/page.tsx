@@ -67,7 +67,6 @@ export default function OperatorRecyclingPage() {
     return () => clearTimeout(t);
   }, [load]);
 
-  useEffect(() => setPage(1), [search, status]);
 
   useEffect(() => {
     apiFetch<Center[]>("/api/recycling-centers")
@@ -164,9 +163,9 @@ export default function OperatorRecyclingPage() {
       <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by request number or customer..." className="pl-10" />
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by request number or customer..." className="pl-10" />
         </div>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter recycling">
+        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Filter recycling">
           <option value="PENDING">Awaiting processing</option>
           <option value="PROCESSED">Processed (paid)</option>
           <option value="COMPLETED">Completed</option>
