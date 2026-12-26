@@ -43,7 +43,7 @@ export default function OperatorRecyclingPage() {
   const [data, setData] = useState<Res | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("PENDING");
+  const [status, setStatus] = useState("ALL");
   const [page, setPage] = useState(1);
   const [centers, setCenters] = useState<Center[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);

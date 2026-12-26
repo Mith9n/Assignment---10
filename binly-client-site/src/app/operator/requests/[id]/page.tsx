@@ -59,7 +59,7 @@ export default function OperatorRequestDetailPage() {
   const [collectNotes, setCollectNotes] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [working, setWorking] = useState<"schedule" | "collect" | "confirm" | "">("");
+  const [working, setWorking] = useState<"schedule" | "collect" | "confirm" | "complete" | "">("");
 
   const load = useCallback(async () => {
     try {
@@ -169,7 +169,22 @@ export default function OperatorRequestDetailPage() {
 
   const canSchedule = ["APPROVED", "SCHEDULED"].includes(req.status);
   const canCollect = ["SCHEDULED", "COLLECTED"].includes(req.status) && req.paymentStatus !== "PAID";
+  const allProcessed = req.items.every((i) => i.processingStatus === "PROCESSED");
+  const canComplete = req.status === "PAID" && allProcessed;
   const todayStr = new Date().toISOString().split("T")[0];
+
+  const completeRequest = async () => {
+    setWorking("complete");
+    try {
+      const updated = await apiFetch<Req>(`/api/operator/requests/${req._id}/complete`, { method: "POST" });
+      setReq(updated);
+      toast.success(`${updated.requestNumber} marked as completed`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not complete request");
+    } finally {
+      setWorking("");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -411,6 +426,40 @@ export default function OperatorRequestDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* Step 4: recycling + complete */}
+          {["PAID", "COMPLETED"].includes(req.status) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Step 4: Complete Request</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {req.status === "COMPLETED" ? (
+                  <p className="flex items-center gap-2 text-sm font-medium text-emerald-700">
+                    <CheckCircle2 className="h-4 w-4" /> This request is completed. Recycling data is saved.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      {allProcessed
+                        ? "All waste categories are processed. Mark the request as completed to finish it and notify the customer."
+                        : "Record recycling data for every waste category on the Recycling page first."}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button asChild variant={allProcessed ? "outline" : "default"}>
+                        <Link href="/operator/recycling">{allProcessed ? "View Recycling" : "Go to Recycling"}</Link>
+                      </Button>
+                      {canComplete && (
+                        <Button variant="accent" onClick={completeRequest} disabled={!!working}>
+                          {working === "complete" ? <Spinner /> : <CheckCircle2 />} Mark as Completed
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -430,7 +479,7 @@ export default function OperatorRequestDetailPage() {
                 <Link href="/operator/recycling" className="font-semibold text-primary hover:underline">
                   Recycling
                 </Link>{" "}
-                page
+                page, then mark the request as completed.
               </p>
               {req.status === "AWAITING_PAYMENT" && <p className="text-xs">Waiting for the customer to pay {formatCurrency(req.finalFee)}.</p>}
             </CardContent>
