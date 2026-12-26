@@ -282,7 +282,7 @@ router.get(
 );
 
 async function createAuthUser(payload) {
-  const url = `${process.env.CLIENT_URL || 'http://localhost:3000'}/api/internal/users`;
+  const url = `${(process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '')}/api/internal/users`;
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-internal-secret': process.env.INTERNAL_SECRET || '' },

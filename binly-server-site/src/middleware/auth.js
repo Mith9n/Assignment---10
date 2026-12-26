@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { User } from '../db.js';
 
-const issuer = process.env.BETTER_AUTH_URL || process.env.CLIENT_URL || 'http://localhost:3000';
+const issuer = (process.env.BETTER_AUTH_URL || process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const JWKS = createRemoteJWKSet(new URL(`${issuer}/api/auth/jwks`));
 
 /**

@@ -6,7 +6,7 @@ import { notify, parsePagination } from '../utils/helpers.js';
 
 const router = Router();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '');
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
+const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /**

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { connectDB, Category, Area, RecyclingCenter, CollectionRequest, User, Notification, Payment } from './db.js';
 import { generateRequestNumber } from './utils/helpers.js';
 
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
+const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
 const DEMO = {
   admin: { name: 'Binly Admin', email: 'admin@binly.app', phone: '+8801700000001', password: 'Admin@1234' },
