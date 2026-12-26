@@ -6,7 +6,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(amount?: number | null) {
-  const value = Number(amount || 0);
+  const value = Number(amount ?? 0);
+  if (!Number.isFinite(value)) return "—";
   return `$${value.toFixed(2)}`;
 }
 
