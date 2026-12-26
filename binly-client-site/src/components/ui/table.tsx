@@ -26,7 +26,7 @@ export function Td({ children, className, title }: { children?: React.ReactNode;
 
 export function TableSkeleton({ rows = 5, cols = 6 }: { rows?: number; cols?: number }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div role="status" aria-label="Loading table" aria-live="polite" className="rounded-2xl border border-border bg-card p-4">
       {Array.from({ length: rows }).map((_, r) => (
         <div key={r} className="flex gap-4 border-b border-border/60 py-3 last:border-0">
           {Array.from({ length: cols }).map((__, c) => (
