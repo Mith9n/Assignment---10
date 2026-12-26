@@ -75,32 +75,70 @@ function initials(name?: string) {
 
 type NotificationItem = { _id: string; title: string; message: string; link?: string; read: boolean; createdAt: string };
 
+type SessionUser = AppUser & { active?: boolean };
+
 export function DashboardShell({ role, children }: { role: Role; children: React.ReactNode }) {
   const { data: session, isPending } = useSession();
   const pathname = usePathname();
   const router = useRouter();
-  const user = session?.user as (AppUser & { active?: boolean }) | undefined;
+  const atomUser = session?.user as SessionUser | undefined;
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // undefined = session check is still running, null = signed out.
+  const [verifiedUser, setVerifiedUser] = useState<SessionUser | null | undefined>(undefined);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
 
-  const allowed = !isPending && !!user && user.active !== false && user.role === role;
-
+  // The client session cache can be stale right after login or an account switch, so confirm
+  // the session with the server before routing or showing access denied.
   useEffect(() => {
     if (isPending) return;
-    if (!user) {
+    let alive = true;
+    fetch("/api/auth/get-session", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!alive) return;
+        const u = data?.user;
+        setVerifiedUser(
+          u
+            ? {
+                id: u.id,
+                name: u.name,
+                email: u.email,
+                role: u.role,
+                image: u.image || "",
+                phone: u.phone || "",
+                active: u.active !== false,
+              }
+            : null
+        );
+      })
+      .catch(() => {
+        if (!alive) return;
+        setVerifiedUser(atomUser ?? null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isPending, atomUser]);
+
+  useEffect(() => {
+    if (verifiedUser === undefined) return;
+    if (verifiedUser === null) {
       router.replace(`/login?next=${encodeURIComponent(pathname || "/")}`);
       return;
     }
-    if (user.active === false) {
+    if (verifiedUser.active === false) {
       signOut().then(() => router.replace("/access-denied"));
       return;
     }
-    if (user.role !== role) {
+    if (verifiedUser.role !== role) {
       router.replace("/access-denied");
     }
-  }, [isPending, user, role, router, pathname]);
+  }, [verifiedUser, role, router, pathname]);
+
+  const user = verifiedUser || undefined;
+  const allowed = !!user && user.active !== false && user.role === role;
 
   const loadNotifications = useCallback(async () => {
     try {

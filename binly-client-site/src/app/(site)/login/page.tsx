@@ -67,9 +67,12 @@ function LoginForm() {
         return;
       }
       toast.success("Welcome back!");
+      // Only return to a "next" page that belongs to this user's role area.
+      const roleArea = user.role === "admin" ? "/admin" : user.role === "operator" ? "/operator" : "/dashboard";
       const next = searchParams.get("next");
-      const safeNext = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
-      router.push(safeNext && user.role === "customer" ? safeNext : dashboardPath(user.role));
+      const safeNext =
+        next && (next === roleArea || next.startsWith(`${roleArea}/`) || next.startsWith(`${roleArea}?`)) ? next : null;
+      router.push(safeNext || dashboardPath(user.role));
       router.refresh();
     } catch {
       toast.error("Login failed. Please try again.");
