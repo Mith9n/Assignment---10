@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MongoClient, ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
+import { ensureMongo, getMongoDb } from "@/lib/mongo";
 
 // Internal endpoint: only the Binly Express server (shared secret) can create staff accounts.
 export async function POST(req: NextRequest) {
@@ -16,15 +17,14 @@ export async function POST(req: NextRequest) {
   if (!["customer", "operator", "admin"].includes(role)) {
     return NextResponse.json({ error: "Invalid role" }, { status: 400 });
   }
-  const client = new MongoClient(process.env.MONGODB_URI!);
   try {
+    await ensureMongo();
     const result = await auth.api.signUpEmail({
       body: { name, email: String(email).toLowerCase(), password, phone },
     });
 
     // Ensure the requested role/phone are stored (create hook defaults new users to customer)
-    await client.connect();
-    const db = client.db(process.env.DB_NAME || "Binly");
+    const db = getMongoDb();
     await db.collection("user").updateOne(
       { _id: new ObjectId(result.user.id) },
       { $set: { role, phone, active: true } }
@@ -33,7 +33,5 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to create account";
     return NextResponse.json({ error: message || "Failed to create account" }, { status: 400 });
-  } finally {
-    await client.close().catch(() => {});
   }
 }

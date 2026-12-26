@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { ensureMongo } from "@/lib/mongo";
 
 const BROWSER_SESSIONS_URL = "https://autocomplete.dev/v1/browser-sessions";
 const UPSTREAM_TIMEOUT_MS = 5000;
@@ -31,7 +32,8 @@ function websiteOrigin(): string | null {
 
 export async function POST(request: Request) {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders }).catch(() => null);
+  await ensureMongo();
+  const session = await auth.api.getSession({ headers: requestHeaders });
   const user = session?.user as { id?: string; active?: boolean | null } | undefined;
   if (!user?.id || user.active === false) {
     return json({ error: "unauthorized" }, 401);

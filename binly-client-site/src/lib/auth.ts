@@ -1,11 +1,10 @@
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
+import { getMongoClient, getMongoDb } from "./mongo";
 
-const client = new MongoClient(process.env.MONGODB_URI!);
-const dbName = process.env.DB_NAME || "Binly";
-const db = client.db(dbName);
+const client = getMongoClient();
+const db = getMongoDb();
 const baseURL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
 const appURL = (process.env.NEXT_PUBLIC_APP_URL || baseURL).replace(/\/+$/, "");
 

@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MongoClient, ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
+import { ensureMongo, getMongoDb } from "@/lib/mongo";
+
+export async function GET() {
+  try {
+    await ensureMongo();
+    const existingAdmin = await getMongoDb().collection("user").findOne({ role: "admin" });
+    return NextResponse.json({ configured: Boolean(existingAdmin) });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Setup status unavailable";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
 
 // One-time secure initial setup: creates the first Admin account only when none exists.
 export async function POST(req: NextRequest) {
@@ -12,10 +24,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  const client = new MongoClient(process.env.MONGODB_URI!);
   try {
-    await client.connect();
-    const db = client.db(process.env.DB_NAME || "Binly");
+    await ensureMongo();
+    const db = getMongoDb();
     const existingAdmin = await db.collection("user").findOne({ role: "admin" });
     if (existingAdmin) {
       return NextResponse.json(
@@ -34,7 +45,5 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Setup failed";
     return NextResponse.json({ error: message || "Setup failed" }, { status: 400 });
-  } finally {
-    await client.close();
   }
 }
