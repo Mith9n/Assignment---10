@@ -12,7 +12,8 @@ export function formatCurrency(amount?: number | null) {
 }
 
 export function formatWeight(kg?: number | null) {
-  const value = Number(kg || 0);
+  const value = Number(kg ?? 0);
+  if (!Number.isFinite(value)) return "—";
   return `${Number.isInteger(value) ? value : value.toFixed(2)} kg`;
 }
 
